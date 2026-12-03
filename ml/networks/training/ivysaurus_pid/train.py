@@ -123,7 +123,8 @@ def main(args):
         containment_mask = isContained_train if is_contained else ~isContained_train
         particle_type = np.argmax(y_train[containment_mask], axis=1)
         counts = np.array([np.count_nonzero(particle_type == c) for c in range(n_classes)])
-        classWeights = (1.0 + BALANCE_STRENGTH * (np.sqrt(np.clip(counts.max() / counts, 1.0, 4.0)) - 1.0))
+        safe_counts = np.maximum(counts, 1)
+        classWeights = (1.0 + BALANCE_STRENGTH * (np.sqrt(np.clip(counts.max() / safe_counts, 1.0, 4.0)) - 1.0))
         
         if is_contained:
             classWeights *= CONTAINED_FACTOR
@@ -172,7 +173,7 @@ def main(args):
 
         all_preds_train = np.concatenate(all_preds_train)
         all_labels_train = np.concatenate(all_labels_train)
-        train_bal_acc = balanced_accuracy_score(all_preds_train, all_labels_train)
+        train_bal_acc = balanced_accuracy_score(all_labels_train, all_preds_train)
         train_loss /= train_total
         train_acc = train_correct / train_total
 
@@ -225,8 +226,8 @@ def main(args):
             if (np.count_nonzero(mask) == 0) : 
                 continue;
             
-            print(classification_report(all_labels[mask], all_preds[mask], target_names=class_names, digits=4))        
-            cm = confusion_matrix(all_labels[mask], all_preds[mask])
+            print(classification_report(all_labels[mask], all_preds[mask], labels=np.arange(n_classes), target_names=class_names, digits=4, zero_division=0))        
+            cm = confusion_matrix(all_labels[mask], all_preds[mask], labels=np.arange(n_classes))
 
             print("Confusion Matrix:")
             print("                 Predicted")
